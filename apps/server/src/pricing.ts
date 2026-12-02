@@ -1,5 +1,5 @@
 import { vmSizes, type Currency, type Estimate, type ProviderId, type ProviderPricing, type VmSize } from "@vmbridge/contracts";
-import { providers } from "./providers/index.ts";
+import { providers, sizesOf } from "./providers/index.ts";
 
 /**
  * Each provider's published prices for the machines VM Bridge creates, read from its pricing page on `asOf`.
@@ -162,7 +162,7 @@ const published: Record<ProviderId, Published> = {
  * "1 GPU, 4+ vCPU, 8+ GB, 40 GB disk". Memory is taken as GiB, as the pricing pages bill it.
  */
 export function machine(provider: ProviderId, size: VmSize) {
-  const match = /(?:^|, )(\d+)\+? vCPU, (\d+)\+? GB(?:,|$)/.exec(providers[provider].sizes[size]);
+  const match = /(?:^|, )(\d+(?:\.\d+)?)\+? vCPU, (\d+(?:\.\d+)?)\+? GB(?:,|$)/.exec(sizesOf(provider)[size]);
   if (!match) throw new Error(`Unreadable size label for ${provider} ${size}.`);
   return { vcpu: Number(match[1]), gib: Number(match[2]) };
 }
@@ -190,7 +190,7 @@ export function pricing(provider: ProviderId): ProviderPricing {
     ...rest,
     provider,
     label: providers[provider].label,
-    machines: providers[provider].sizes,
+    machines: sizesOf(provider),
     runningHourly: perSize((size) => runningHourly(provider, size)),
     asleepHourly: perSize((size) => asleepHourly(provider, size)),
   };
